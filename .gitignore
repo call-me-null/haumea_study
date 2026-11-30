@@ -1,0 +1,17 @@
+# 虚拟环境 (在服务器上新建, 不能复制)
+venv-official/
+venv-*/
+.venv/
+
+# 计算结果 (每次运行放在 result_YYYYMMDD/ 下)
+result_*/
+.current_result
+
+# 二进制和数据文件 —— 唯一例外: 初始条件 base_solar_system.bin 要放进仓库
+*.bin
+!base_solar_system.bin
+*.npz
+
+# Python
+__pycache__/
+*.pyc
