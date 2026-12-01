@@ -18,6 +18,7 @@
 |---|---|
 | `haumea_clones.py` | 计算程序 (`build-base` 生成初始条件, `run` 用进程池计算) |
 | `run_three.sh` | 依次运行三种组合 |
+| `reduce.py` | 在服务器上把原始数据 (约 158 GB) 精简成可以传回本地的小文件 |
 | `base_solar_system.bin` | 原计算的初始条件 (2024-01-01, JPL Horizons; 14 个天体: Sun, 8 颗行星, Ceres, Pluto, Eris, Haumea, Makemake)。`build-base` 从中挑出 Sun + 木土天海 + Ceres, Pluto, Eris, Makemake + Haumea |
 
 ## 在服务器上运行
@@ -80,4 +81,32 @@ result_YYYYMMDD/
 
 ```bash
 rsync -av 服务器:haumea_study/result_YYYYMMDD ./
+```
+
+## 精简数据 (在服务器上运行, 再传回本地)
+
+原始数据每 400 年一行, 约 158 GB。`reduce.py` 在服务器上按指定间隔精简:
+
+```bash
+cd ~/haumea_study
+venv-official/bin/python reduce.py --result result_YYYYMMDD --every-yr 10000
+```
+
+输出在与结果文件夹同一层的 `result_YYYYMMDD_10000yr_float32/` (加 `--dtype float64` 则为 `..._float64`), 每种组合:
+- `<组合>.npz` : 克隆和海王星在每个窗口起点的日心根数; 每个窗口内 (400 年分辨率) 的 q 最小值、e 最大值、
+  a 最小/最大值; 12:7 共振角的窗口圆均值和 R (float32, 被移除的克隆之后为 NaN)
+- `<组合>_fates.csv` : 每个克隆的结局和各里程碑的首次时刻
+- `<组合>_events.json` : 全部逃逸/碰撞事件
+
+`--every-yr` 不是 400 的整数倍时, 自动取最接近的整数倍 (日志中会写明)。1 亿年不能被间隔整除时,
+最后一个窗口较短, 每个窗口的原始行数记录在 `win_nrows` 中。
+
+常用选项: `--bodies Neptune,Pluto` (多保留几个有质量天体), `--xv` (同时保存 xv), `--dtype float64`,
+`--configs fma_trace` (只处理某个组合), `--sims 3,17` (只处理某几个任务)。
+个别任务的完整分辨率: `--every-yr 400 --configs fma_trace --sims 3,17 --xv --out result_YYYYMMDD_detail_xxx`
+
+传回本地:
+
+```bash
+rsync -avz --partial 服务器:haumea_study/result_YYYYMMDD_10000yr_float32 ./
 ```
